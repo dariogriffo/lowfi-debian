@@ -1,4 +1,4 @@
-lowfi (FULL_VERSION) DIST; urgency=low
+lowfi (FULL_VERSION) stable; urgency=low
 
   - See https://github.com/talwat/lowfi/releases
 
