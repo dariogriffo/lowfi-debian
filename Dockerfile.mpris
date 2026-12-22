@@ -1,0 +1,51 @@
+# lowfi-mpris: lowfi compiled from upstream's source with the "mpris" feature,
+# which upstream's own release binary leaves out. Compiled on Debian 12, the
+# oldest Debian served, so the glibc floor (2.34) also fits Ubuntu 22.04
+# (2.35) and the one package installs on every suite.
+FROM debian:bookworm AS build
+
+ARG DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential pkg-config libasound2-dev curl ca-certificates binutils \
+    && rm -rf /var/lib/apt/lists/*
+
+# lowfi needs Rust 1.83 or newer; bookworm's rustc is 1.63
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --profile minimal --default-toolchain stable
+ENV PATH=/root/.cargo/bin:$PATH
+
+ARG LOWFI_SRC
+COPY ${LOWFI_SRC} /src
+WORKDIR /src
+RUN cargo build --release --locked --features mpris \
+    && strip target/release/lowfi \
+    && ./target/release/lowfi --version
+
+# The Depends line promises glibc 2.34: fail the build if the binary needs more.
+RUN floor=$(objdump -T target/release/lowfi | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1) \
+    && echo "glibc floor: $floor" \
+    && [ "$(printf '%s\nGLIBC_2.34\n' "$floor" | sort -V | tail -1)" = "GLIBC_2.34" ]
+
+FROM debian:bookworm
+
+ARG lowfi_VERSION
+ARG BUILD_VERSION
+ARG FULL_VERSION
+ARG LOWFI_SRC
+
+RUN mkdir -p /output/DEBIAN /output/usr/bin /output/usr/share/doc/lowfi-mpris
+
+COPY --from=build /src/target/release/lowfi /output/usr/bin/lowfi
+
+COPY output/DEBIAN/control.mpris /output/DEBIAN/control
+COPY output/DEBIAN/postinst /output/DEBIAN/postinst
+COPY output/copyright /output/usr/share/doc/lowfi-mpris/
+COPY output/changelog.Debian /output/usr/share/doc/lowfi-mpris/
+COPY output/README.md /output/usr/share/doc/lowfi-mpris/
+
+RUN sed -i "s/FULL_VERSION/$FULL_VERSION/; s/^lowfi /lowfi-mpris /" /output/usr/share/doc/lowfi-mpris/changelog.Debian
+RUN sed -i "s/lowfi_VERSION/$lowfi_VERSION/; s/BUILD_VERSION/$BUILD_VERSION/" /output/DEBIAN/control
+
+# Normalise modes: COPY keeps the build host's (a 002 umask makes files group-writable)
+RUN chmod -R u=rwX,go=rX /output && chmod 755 /output/usr/bin/lowfi /output/DEBIAN/postinst
+
+RUN dpkg-deb -Zxz --build /output /lowfi-mpris_${FULL_VERSION}.deb

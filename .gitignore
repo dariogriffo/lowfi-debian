@@ -9,3 +9,7 @@ ghostty-*.*.*/
 .DS_Store
 
 
+
+# lowfi-mpris build tree
+lowfi-src/
+lowfi-src.tar.gz

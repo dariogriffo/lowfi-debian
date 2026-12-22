@@ -1,0 +1,24 @@
+Package: lowfi-mpris
+Version: lowfi_VERSION-BUILD_VERSION~griffo
+Architecture: amd64
+Maintainer: Dario Griffo <dariogriffo@gmail.com>
+Section: sound
+Priority: optional
+Homepage: https://github.com/talwat/lowfi
+Depends: libc6 (>= 2.34), libasound2t64 | libasound2, libgcc-s1
+Suggests: playerctl
+Provides: lowfi
+Conflicts: lowfi
+Replaces: lowfi
+Description: An extremely simple lofi player, with MPRIS media controls.
+ lowfi compiled with its "mpris" feature: media keys, playerctl and the
+ desktop's media controls can play, pause and skip, and show the track.
+ It replaces the lowfi package; install one or the other.
+ .
+ The MPRIS server starts with lowfi and needs a D-Bus session bus: without
+ one (a container, a plain console) lowfi exits with "mpris bus error", and
+ the lowfi package is the one to use there.
+ .
+ LOWFI_FIXED_MPRIS_NAME=1 registers it as org.mpris.MediaPlayer2.lowfi
+ (playerctl -p lowfi). LOWFI_DISABLE_UI=1 runs it without the terminal
+ interface, controlled through MPRIS only.

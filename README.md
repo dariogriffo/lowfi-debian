@@ -66,6 +66,27 @@ sudo apt update
 sudo apt install -y lowfi
 ```
 
+### With MPRIS media controls: `lowfi-mpris`
+
+Upstream's release binary is built without lowfi's `mpris` feature. The
+`lowfi-mpris` package is lowfi compiled from the same release with it on, so
+media keys, `playerctl` and your desktop's media controls can play, pause and
+skip. Install it instead of `lowfi` (it replaces it):
+
+```sh
+sudo apt install -y lowfi-mpris
+```
+
+- The MPRIS server starts with lowfi, with no flag. It needs a D-Bus session
+  bus: where there is none (a container, a plain console), lowfi exits with
+  `mpris bus error`, so use the plain `lowfi` package there.
+- `LOWFI_FIXED_MPRIS_NAME=1 lowfi` registers it as
+  `org.mpris.MediaPlayer2.lowfi`, so `playerctl -p lowfi play-pause` works.
+- `LOWFI_DISABLE_UI=1 lowfi` runs it without the terminal interface,
+  controlled through MPRIS only.
+- It needs glibc 2.34, so unlike `lowfi` it also installs on Debian 12 and
+  Ubuntu 22.04. amd64 only.
+
 ### Manual Installation
 
 1. Download the .deb package for your Debian version available on
